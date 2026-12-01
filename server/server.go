@@ -262,7 +262,11 @@ func NewServer(config *Config) (*Server, error) {
 	}
 
 	// initialize the engine API communication now that we have the blockchain state available
-	payloadId, err := m.blockchain.EngineClient.Init(m.blockchain.GetLatestPayloadHash(), m.blockchain.Header().Hash.String())
+	payloadId, err := m.blockchain.EngineClient.Init(
+		m.blockchain.GetLatestPayloadHash(),
+		m.blockchain.GetLatestPayloadTimestamp(),
+		m.blockchain.Header().Hash.String(),
+	)
 	if err != nil {
 		return nil, err
 	}
