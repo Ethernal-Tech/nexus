@@ -794,7 +794,12 @@ func (b *Blockchain) WriteBlock(block *types.Block, source string) error {
 	defer b.writeLock.Unlock()
 
 	currentBlockBeaconRoot := block.Hash().String()
-	res, err := b.EngineClient.ForkChoiceUpdatedV3(block.Header.PayloadHash, currentBlockBeaconRoot, true, uint64(time.Now().Unix()))
+	res, err := b.EngineClient.ForkChoiceUpdatedV3(
+		block.Header.PayloadHash,
+		currentBlockBeaconRoot,
+		true,
+		engine.PayloadTimestamp(block.ExecutionPayload.Timestamp, time.Now()),
+	)
 	if err != nil {
 		b.logger.Error("cannot run FCU for block insertion", "err", err)
 		return err
