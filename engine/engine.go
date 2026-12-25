@@ -62,13 +62,39 @@ func NewClient(logger hclog.Logger, rawUrl string, token []byte, jwtId string, f
 	return engineClient, nil
 }
 
-func (c *Client) Init(latestPayloadHash types.Hash, parentBeaconBlockRoot string) (payloadId string, err error) {
+// PayloadTimestamp returns the timestamp for the payload attributes of a
+// forkchoice update whose head payload has the timestamp headTimestamp.
+//
+// The execution client refuses payload attributes with a timestamp that is
+// not greater than the timestamp of the head payload (-38003, "Invalid payload
+// attributes"). The wall clock can be at or behind that timestamp: after a
+// clock freeze or a backward clock step on this node, or when the clock of the
+// block proposer is ahead. A forkchoice update is sent until it succeeds, so
+// a refused timestamp stops the node until it is restarted.
+func PayloadTimestamp(headTimestamp uint64, now time.Time) uint64 {
+	if timestamp := uint64(now.Unix()); timestamp > headTimestamp {
+		return timestamp
+	}
+
+	return headTimestamp + 1
+}
+
+func (c *Client) Init(
+	latestPayloadHash types.Hash,
+	latestPayloadTimestamp uint64,
+	parentBeaconBlockRoot string,
+) (payloadId string, err error) {
 	_, err = c.ExchangeCapabilities(make([]string, 0))
 	if err != nil {
 		return
 	}
 
-	res, err := c.ForkChoiceUpdatedV3(latestPayloadHash, parentBeaconBlockRoot, true, uint64(time.Now().Unix()))
+	res, err := c.ForkChoiceUpdatedV3(
+		latestPayloadHash,
+		parentBeaconBlockRoot,
+		true,
+		PayloadTimestamp(latestPayloadTimestamp, time.Now()),
+	)
 	if err != nil {
 		return
 	}
